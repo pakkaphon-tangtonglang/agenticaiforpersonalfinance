@@ -1,6 +1,8 @@
 # Personal Finance AI
 
-> ระบบ AI แบบหลาย Agent (Multi-Agent) สำหรับช่วยจัดการการเงินส่วนบุคคล ออกแบบมาเพื่อผู้ใช้ชาวไทย
+> A multi-agent AI system that helps Thai users manage their personal finances
+
+English (this document) | [เวอร์ชันภาษาไทย](./README.th.md)
 
 [![CI](https://github.com/pakkaphon-tangtonglang/agenticaiforpersonalfinance/actions/workflows/ci.yml/badge.svg?branch=main)](./.github/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
@@ -8,239 +10,252 @@
 ![Coverage](https://img.shields.io/badge/coverage-96.6%25-brightgreen)
 [![License](https://img.shields.io/badge/license-Educational%20Use%20Only-orange.svg)](./LICENSE)
 
-## สรุปในหน้าเดียว
+## At a Glance
 
 | | |
 |---|---|
-| **สถาปัตยกรรม** | LangGraph แบบ Hub-and-Spoke: Router แยกข้อความที่ถามหลายเรื่องแล้วส่งให้ Agent เฉพาะทาง 6 ตัว และมี Guru Agent แยกต่างหาก |
-| **RAG** | ChromaDB 2 คลัง: เอกสารการเงินภาษาไทย 24 ฉบับ (สรรพากร ก.ล.ต. ตลท.) และคลังความรู้ของกูรูการลงทุน |
-| **ผลการประเมิน** | Router จำแนกถูก 95.6% (411/430) · คำนวณภาษีถูก 26/26 กรณีตามกฎปี 2569 · ใช้ token น้อยกว่าแบบ Single Agent 3.1 เท่า |
-| **คุณภาพโค้ด** | test 3,314 ตัว, coverage 96.6%, mypy strict, pylint, เขียนแบบ TDD ทั้งโปรเจกต์ |
-| **การใช้งานจริง** | FastAPI บน Render + Neon Postgres, Google Gemini 3.5 Flash, LINE chatbot, OCR ใบเสร็จและ statement ธนาคาร |
+| **Architecture** | LangGraph hub-and-spoke: a router splits multi-topic messages across 6 specialist agents, plus a separate Guru Agent |
+| **RAG** | ChromaDB, 2 collections: 24 Thai finance documents (Revenue Department, SEC, SET) and an investment-guru knowledge base |
+| **Evaluation** | Router correct on 95.6% of calls (411/430) · tax correct in 26/26 cases under the 2026 (B.E. 2569) rules · 3.1× fewer tokens than a single agent |
+| **Engineering** | 3,314 tests, 96.6% coverage, mypy strict, pylint, TDD throughout |
+| **Deployment** | FastAPI on Render + Neon Postgres, Google Gemini 3.5 Flash, LINE chatbot, OCR for receipts and bank statements |
 
-## ภาพตัวอย่าง
+## Screenshots
 
-![แชตคำนวณภาษี](./docs/screenshots/chat-tax.jpg)
-*ถามภาษีในแชต Agent เรียกเครื่องมือคำนวณแล้วตอบเป็นตารางพร้อมรายละเอียด*
+![Tax chat](./docs/screenshots/chat-tax.jpg)
+*Ask about tax in chat: the agent calls the tax calculator and answers with a breakdown table*
 
 <table>
   <tr>
-    <td width="50%"><img src="./docs/screenshots/dash-charts.jpg" alt="แดชบอร์ด"><br><sub>แดชบอร์ด: รายจ่ายแยกหมวด พอร์ตลงทุน และคะแนนสุขภาพการเงิน</sub></td>
-    <td width="50%"><img src="./docs/screenshots/guru-panel-answer.jpg" alt="ถามกูรู"><br><sub>ถามกูรูหลายคนพร้อมกัน แต่ละคนตอบจากแหล่งข้อมูลของตัวเอง</sub></td>
+    <td width="50%"><img src="./docs/screenshots/dash-charts.jpg" alt="Dashboard"><br><sub>Dashboard: spending by category, portfolio and financial health score</sub></td>
+    <td width="50%"><img src="./docs/screenshots/guru-panel-answer.jpg" alt="Ask the gurus"><br><sub>Ask several gurus at once; each answers from their own sources</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="./docs/screenshots/asset-search.jpg" alt="ค้นหาสินทรัพย์"><br><sub>ค้นหาสินทรัพย์ เพิ่มลงพอร์ต หรือกดติดตามข่าว</sub></td>
-    <td width="50%"><img src="./docs/screenshots/import-review.jpg" alt="เพิ่มรายการจากไฟล์"><br><sub>อัปโหลดใบเสร็จหรือ statement แล้วตรวจรายการก่อนบันทึก</sub></td>
+    <td width="50%"><img src="./docs/screenshots/asset-search.jpg" alt="Asset search"><br><sub>Search assets, add them to the portfolio, or follow their news</sub></td>
+    <td width="50%"><img src="./docs/screenshots/import-review.jpg" alt="Import from file"><br><sub>Upload a receipt or statement and review the drafts before saving</sub></td>
   </tr>
 </table>
 
 <p align="center">
   <img src="./docs/screenshots/line-answer.jpg" alt="LINE chatbot" width="300"><br>
-  <sub>คุยผ่าน LINE ได้ ระบบตอบรับทันทีแล้วส่งคำตอบตามมา</sub>
+  <sub>Chat through LINE: the bot acknowledges at once and sends the answer after</sub>
 </p>
 
-## โปรเจกต์นี้ทำอะไรได้บ้าง
+## What It Does
 
-ผู้ช่วยการเงินที่คุยด้วยภาษาไทยได้ ทั้งผ่านเว็บและ LINE
+A finance assistant you can talk to in Thai, on the web or in LINE.
 
-- คำนวณภาษีเงินได้บุคคลธรรมดาตามกฎปี 2569 ครบทุกค่าลดหย่อน และบันทึกค่าลดหย่อนให้เองระหว่างคุย
-- บันทึกรายรับรายจ่าย จัดหมวดหมู่ สรุปรายเดือน และตั้งรายการประจำทุกเดือนได้
-- ติดตามหนี้ เป้าหมายการเงิน และแผนเก็บเงิน แก้ไขได้จากหน้า Dashboard
-- พอร์ตลงทุน: หุ้นไทย หุ้นต่างประเทศ กองทุนรวม (รวม ThaiESG) ทองคำแท่ง และคริปโต พร้อมอัตราแลกเปลี่ยน USD แบบสด
-- Watchlist พร้อมแจ้งเตือนข่าวรายวันบนเว็บและ LINE
-- ประเมินความเสี่ยงในการลงทุน คะแนนสุขภาพทางการเงิน และคำแนะนำเชิงรุก
-- ถามกูรูการลงทุน (บัฟเฟตต์ ดาลิโอ ดร.นิเวศน์ โค้ชหนุ่ม) ทีละคนหรือให้หลายคนตอบเทียบกัน
-- อ่านใบเสร็จและ statement ธนาคารจากรูปหรือ PDF แล้วร่างรายการให้กดยืนยัน
-- สรุปทุกอย่างเป็นรายงาน ส่งออกเป็น PDF/CSV
+- Calculates Thai personal income tax under the 2026 rules with every deduction, and records deductions for you as you chat
+- Records income and expenses, categorizes them, summarizes by month, and supports monthly recurring entries
+- Tracks debts, financial goals and saving plans, editable from the dashboard
+- Portfolio: Thai stocks, foreign stocks, mutual funds (including ThaiESG), Thai gold bars and crypto, with a live USD exchange rate
+- Watchlist with daily news alerts on the web and in LINE
+- Investment risk assessment, financial health score and proactive recommendations
+- Ask investment gurus (Buffett, Dalio, Dr. Niwes, Coach Noom) one at a time or as a panel that compares answers
+- Reads receipts and bank statements from photos or PDFs and drafts transactions for you to confirm
+- Puts everything together in a report, exported as PDF/CSV
 
-## ความสามารถหลัก
+## Key Features
 
-### ระบบหลาย Agent (LangGraph)
+### Multi-agent system (LangGraph)
 
-- **Router Agent** จำแนกเจตนาของคำถาม ถ้าข้อความถามหลายเรื่องจะแยกแล้วส่งให้หลาย Agent ทำงาน ถ้าไม่มั่นใจจะถามกลับพร้อมตัวเลือก
-- **Tax Agent** ภาษีเงินได้บุคคลธรรมดา ค่าลดหย่อน การวางแผนลดหย่อน
-- **Expense Agent** รายรับ รายจ่าย หนี้ รายการประจำ
-- **Asset Monitoring Agent** ราคาหุ้น ข่าว พอร์ต watchlist
-- **Planning Agent** เป้าหมายการเงิน แผนเก็บเงิน และตรวจจับสัญญาณทางจิตวิทยาการเงิน
-- **Recommendation Agent** คำแนะนำเชิงรุกจากกฎ 10 ข้อ และคะแนนสุขภาพทางการเงิน
-- **Report Agent** รายงานรวม ส่งออก PDF/CSV
-- **Guru Agent** ตอบในมุมมองของกูรูแต่ละคนจากคลังความรู้ของตัวเอง เครื่องมือที่เขียนข้อมูลจะทำงานหลังผู้ใช้พิมพ์ "ยืนยัน" เท่านั้น
+- **Router Agent** classifies the intent. A message that asks about several topics is split across several agents; when unsure, it asks back with options
+- **Tax Agent** personal income tax, deductions, deduction planning
+- **Expense Agent** income, expenses, debts, recurring entries
+- **Asset Monitoring Agent** stock prices, news, portfolio, watchlist
+- **Planning Agent** financial goals, saving plans, and detection of money-psychology cues
+- **Recommendation Agent** proactive advice from 10 rules and a financial health score
+- **Report Agent** combined report, PDF/CSV export
+- **Guru Agent** answers from each guru's point of view using that guru's own knowledge base; tools that write data run only after the user types "ยืนยัน" (confirm)
 
-เครื่องมือที่เกี่ยวกับตัวเงินเป็นตัวคำนวณแบบ deterministic ที่ใช้ `Decimal` ทั้งหมด โมเดลภาษาเป็นผู้เรียกใช้เครื่องมือ ไม่ได้คิดตัวเลขเอง
+Money tools are deterministic calculators that use `Decimal` throughout. The language model calls the tools; it does not compute the figures itself.
 
-### คลังความรู้ (RAG)
+### Knowledge base (RAG)
 
-ChromaDB มี 2 collection
+ChromaDB has 2 collections:
 
-- `finance_knowledge` เอกสารการเงินภาษาไทย 24 ฉบับใน [`docs/knowledge_base/`](./docs/knowledge_base/) ครอบคลุมภาษี ค่าลดหย่อน หุ้น กองทุนรวม พันธบัตร DCA การจัดงบ เงินสำรองฉุกเฉิน หนี้ ประกัน ประกันสังคม การเกษียณ และสินทรัพย์ดิจิทัล
-- `guru_knowledge` ความรู้ของกูรูแต่ละคน (โปรไฟล์อยู่ใน [`docs/gurus/`](./docs/gurus/))
+- `finance_knowledge`: 24 Thai finance documents in [`docs/knowledge_base/`](./docs/knowledge_base/) covering tax, deductions, stocks, mutual funds, bonds, DCA, budgeting, emergency funds, debt, insurance, social security, retirement and digital assets
+- `guru_knowledge`: each guru's knowledge (profiles in [`docs/gurus/`](./docs/gurus/))
 
-ใช้ `gemini-embedding-001` ทำเวกเตอร์ และเก็บ cache ไว้ในฐานข้อมูล
+Embeddings use `gemini-embedding-001` and are cached in the database.
 
-### OCR ใบเสร็จและ statement
+### Receipt and statement OCR
 
-อัปโหลดรูปใบเสร็จหรือไฟล์ statement ธนาคาร (รูปหรือ PDF) ระบบจะดึงรายการ จำนวนเงิน และร้านค้าออกมา แล้วร่างเป็นรายการรอยืนยัน
-(`POST /upload/receipt`, `POST /upload/bank-statement` → `POST /transactions/confirm`)
-ตั้งค่าโมเดลสำหรับ OCR แยกจากแชตได้ด้วย `OCR_PROVIDER` และ `OCR_MODEL`
+Upload a receipt photo or a bank statement (image or PDF). The system extracts items, amounts and merchants and drafts transactions for confirmation
+(`POST /upload/receipt`, `POST /upload/bank-statement` → `POST /transactions/confirm`).
+The OCR model can be set separately from chat with `OCR_PROVIDER` and `OCR_MODEL`.
 
-### LINE Chatbot
+### LINE chatbot
 
-คุยกับระบบชุดเดียวกันผ่านแอป LINE
+The same system, through the LINE app:
 
-- `POST /line/webhook` ตรวจลายเซ็น `X-Line-Signature` (HMAC-SHA256) และตอบรับภายในเวลาที่ LINE กำหนด
-- Agent ทำงานเบื้องหลัง แล้วส่งคำตอบกลับผ่าน Push Message API
-- บัญชี LINE แต่ละบัญชีผูกกับผู้ใช้และบทสนทนาโดยอัตโนมัติ ประวัติแชตจึงไม่หาย
-- ผูกบัญชีกับเว็บ: พิมพ์ `เชื่อมต่อ <userId>` ใน LINE (คัดลอกได้จากการ์ดบนเว็บ) ยกเลิกด้วย `ยกเลิกเชื่อมต่อ` หรือกดปุ่มบนเว็บ
-- มีเมนู Quick Reply (บันทึกรายจ่าย / วางแผน / หุ้น / ภาษี)
-- แจ้งเตือนข่าวหุ้นใน watchlist ส่งเข้า LINE ด้วย ถ้าผูกบัญชีไว้
+- `POST /line/webhook` verifies `X-Line-Signature` (HMAC-SHA256) and acknowledges within LINE's time limit
+- Agents run in the background and the answer is sent back through the Push Message API
+- Each LINE account is mapped to a user and conversation automatically, so chat history persists
+- Link to the web account: type `เชื่อมต่อ <userId>` in LINE (copy it from the card on the web); unlink with `ยกเลิกเชื่อมต่อ` or the button on the web
+- Quick Reply menu (log expense / plan / stocks / tax)
+- Watchlist news alerts are pushed to LINE too, if the account is linked
 
-### ความปลอดภัยของ API
+### API security
 
-- ทุก endpoint ต้องส่ง `X-API-Key` ยกเว้น `/health` และ `/line/webhook` (ซึ่งตรวจลายเซ็นของ LINE อยู่แล้ว)
-- จำกัดจำนวนคำขอต่อ IP แบบ sliding window ค่าเริ่มต้น 30 ครั้งต่อนาที (ใส่ `0` เพื่อปิด)
-- โค้ดอยู่ที่ [`src/finance_ai/core/api_security.py`](./src/finance_ai/core/api_security.py)
+- Every endpoint needs `X-API-Key` except `/health` and `/line/webhook` (which checks LINE's signature)
+- Per-IP sliding-window rate limit via `RATE_LIMIT_PER_MINUTE` (30 in `.env.example`; `0` turns it off, as on Render)
+- Code: [`src/finance_ai/core/api_security.py`](./src/finance_ai/core/api_security.py)
 
-## ตัวอย่างการใช้งาน
+## Example
 
-> **ผู้ใช้:** คำนวณภาษี เงินเดือน 50,000 บาทต่อเดือน ค่าลดหย่อนส่วนตัว 60,000
+> **User:** คำนวณภาษี เงินเดือน 50,000 บาทต่อเดือน ค่าลดหย่อนส่วนตัว 60,000
+> ("Calculate my tax: salary 50,000 THB a month, personal allowance 60,000")
 >
-> **Finance AI:** รายได้รวมทั้งปี 600,000 บาท หักค่าใช้จ่าย 50% (สูงสุด 100,000 บาท)
-> และค่าลดหย่อนส่วนตัว 60,000 บาท เหลือเงินได้สุทธิ 440,000 บาท ต้องเสียภาษี 21,500 บาท
+> **Finance AI:** Annual income 600,000 THB, less 50% expenses (max 100,000 THB)
+> and the 60,000 THB personal allowance, gives net income of 440,000 THB and tax of 21,500 THB.
 >
-> | รายการ | จำนวนเงิน (บาท) |
+> | Item | Amount (THB) |
 > |---|---:|
-> | รายได้รวมทั้งปี | 600,000 |
-> | ค่าใช้จ่าย (หัก 50% สูงสุด 100,000) | 100,000 |
-> | ค่าลดหย่อนส่วนตัว | 60,000 |
-> | **เงินได้สุทธิ** | **440,000** |
-> | **ภาษีที่ต้องชำระ** | **21,500** |
+> | Annual income | 600,000 |
+> | Expenses (50%, max 100,000) | 100,000 |
+> | Personal allowance | 60,000 |
+> | **Net income** | **440,000** |
+> | **Tax due** | **21,500** |
 
-คำถามอื่นที่ลองได้
+Other things to try:
 
-- "สรุปค่าใช้จ่ายเดือนนี้" → สรุปรายจ่ายแยกตามหมวด
-- "ซื้อ RMF ปีละ 100,000 ได้ลดหย่อนเท่าไหร่" → ตอบโดยอ้างอิงคลังความรู้
-- "PTT ราคาเท่าไหร่ แล้วเดือนนี้ใช้เงินไปเท่าไหร่" → Router แยกเป็น 2 เรื่องและส่งให้ 2 Agent
-- "ช่วยวางแผนเก็บเงิน 100,000 ใน 1 ปี" → แผนเก็บเงินรายเดือน
-- ส่งรูปใบเสร็จ → ร่างรายจ่ายให้กดยืนยัน
+- "สรุปค่าใช้จ่ายเดือนนี้" (summarize this month's spending) → spending by category
+- "ซื้อ RMF ปีละ 100,000 ได้ลดหย่อนเท่าไหร่" (how much can I deduct for 100,000 of RMF a year?) → answer grounded in the knowledge base
+- "PTT ราคาเท่าไหร่ แล้วเดือนนี้ใช้เงินไปเท่าไหร่" (PTT's price, and how much I spent this month) → the router splits it into 2 topics for 2 agents
+- "ช่วยวางแผนเก็บเงิน 100,000 ใน 1 ปี" (plan to save 100,000 in a year) → monthly saving plan
+- Send a receipt photo → expense drafts to confirm
 
-## สถาปัตยกรรม
+## Architecture
 
-แผนภาพทั้งหมดมาจากบทที่ 3 ของปริญญานิพนธ์
+All diagrams come from chapter 3 of the thesis.
 
-### ภาพรวมของระบบ
+### System overview
 
-![สถาปัตยกรรมภาพรวมของระบบแบบหลาย Agent](./docs/architecture/3.03-system-overview.png)
+![System overview of the multi-agent system](./docs/architecture/3.03-system-overview.png)
 
-### การกำหนดเส้นทางของ Router Agent
+### Router Agent routing
 
-Router เรียกโมเดลภาษา 1 ครั้งเพื่อจำแนกเจตนา ถ้าข้อความถามหลายเรื่องจะแยกเป็นงานย่อยให้หลาย Agent ถ้าความมั่นใจต่ำกว่า 0.7 จะถามกลับพร้อมปุ่มตัวเลือก
+The router makes 1 LLM call to classify intent. A multi-topic message becomes one sub-task per agent; below 0.7 confidence it asks back with option buttons.
 
-![การกำหนดเส้นทางของ Router Agent](./docs/architecture/3.05-router-routing.png)
+![Router Agent routing](./docs/architecture/3.05-router-routing.png)
 
-### การตอบข้อความที่ถามหลายเรื่อง
+### Answering multi-topic messages
 
-![การตอบข้อความที่ถามหลายด้าน](./docs/architecture/3.15-multi-topic.png)
+![Answering multi-topic messages](./docs/architecture/3.15-multi-topic.png)
 
-### วงจร ReAct ภายใน Agent (ตัวอย่าง Tax Agent)
+### ReAct loop inside an agent (Tax Agent example)
 
-![วงจร ReAct ภายใน Tax Agent](./docs/architecture/3.16-react-loop-tax-agent.png)
+![ReAct loop inside the Tax Agent](./docs/architecture/3.16-react-loop-tax-agent.png)
 
-### RAG: การสร้างดัชนีและการค้นคืน
+### RAG: indexing and retrieval
 
-![ขั้นตอนการสร้างดัชนีและการค้นคืนข้อมูลของ RAG](./docs/architecture/3.18-rag-index-retrieval.png)
+![RAG indexing and retrieval](./docs/architecture/3.18-rag-index-retrieval.png)
 
 ### Guru Agent
 
-![การทำงานของ Guru Agent](./docs/architecture/3.08-guru-agent.png)
+![How the Guru Agent works](./docs/architecture/3.08-guru-agent.png)
 
 <details>
-<summary><b>แผนภาพอื่น ๆ (กดเพื่อดู)</b></summary>
+<summary><b>More diagrams (click to expand)</b></summary>
 
-| รูป | แผนภาพ |
+| Figure | Diagram |
 |---|---|
-| 3.1 | [Use Case Diagram ของระบบ](./docs/architecture/3.01-use-case.png) |
-| 3.2 | [การติดตั้งระบบบนคลาวด์](./docs/architecture/3.02-cloud-deployment.png) |
-| 3.4 | [ชั้นรับข้อมูลจากผู้ใช้งาน](./docs/architecture/3.04-input-layer.png) |
-| 3.6 | [การเชื่อมต่อระหว่าง Agent กับฐานข้อมูลและ API ภายนอก](./docs/architecture/3.06-agent-db-external-api.png) |
-| 3.7 | [ความสัมพันธ์ระหว่าง Agent เครื่องมือ และตารางในฐานข้อมูล](./docs/architecture/3.07-agent-tool-table.png) |
-| 3.9 | [กระบวนการทำงาน ReAct ของ Agent](./docs/architecture/3.09-react-process.png) |
-| 3.10 | [ขั้นตอนการรับคำถามและจำแนกเจตนา](./docs/architecture/3.10-intent-classification.png) |
-| 3.11 | [โครงสร้างกราฟ LangGraph ของ Agent แต่ละประเภท](./docs/architecture/3.11-langgraph-graphs.png) |
-| 3.12 | [การบันทึกและการใช้ประวัติการสนทนา](./docs/architecture/3.12-conversation-history.png) |
-| 3.13 | [การประกอบคำสั่งและการจำแนกเจตนาของ Router Agent](./docs/architecture/3.13-router-prompt.png) |
-| 3.14 | [การส่งคำถามให้ Agent ตัวเดียวและการใช้เครื่องมือข้าม Agent](./docs/architecture/3.14-single-agent-cross-tools.png) |
-| 3.17 | [การนำเสนอคำตอบผ่านเว็บและ LINE](./docs/architecture/3.17-response-web-line.png) |
-| 3.19 | [สถาปัตยกรรมแบบ Hub-and-Spoke](./docs/architecture/3.19-hub-and-spoke.png) |
+| 3.1 | [Use case diagram](./docs/architecture/3.01-use-case.png) |
+| 3.2 | [Cloud deployment](./docs/architecture/3.02-cloud-deployment.png) |
+| 3.4 | [User input layer](./docs/architecture/3.04-input-layer.png) |
+| 3.6 | [Agents, database and external APIs](./docs/architecture/3.06-agent-db-external-api.png) |
+| 3.7 | [Agents, tools and database tables](./docs/architecture/3.07-agent-tool-table.png) |
+| 3.9 | [Agent ReAct process](./docs/architecture/3.09-react-process.png) |
+| 3.10 | [Receiving a question and classifying intent](./docs/architecture/3.10-intent-classification.png) |
+| 3.11 | [LangGraph graph of each agent type](./docs/architecture/3.11-langgraph-graphs.png) |
+| 3.12 | [Saving and using conversation history](./docs/architecture/3.12-conversation-history.png) |
+| 3.13 | [Router prompt assembly and intent classification](./docs/architecture/3.13-router-prompt.png) |
+| 3.14 | [Single-agent dispatch and cross-agent tools](./docs/architecture/3.14-single-agent-cross-tools.png) |
+| 3.17 | [Presenting answers on the web and LINE](./docs/architecture/3.17-response-web-line.png) |
+| 3.19 | [Hub-and-spoke architecture](./docs/architecture/3.19-hub-and-spoke.png) |
 
 </details>
 
-## ผลการประเมิน
+## Evaluation
 
-ประเมินระบบ 5 ด้าน รายงานฉบับเต็มอยู่ที่ [docs/evaluation/report/evaluation-report-th.pdf](./docs/evaluation/report/evaluation-report-th.pdf)
+Five evaluations. Full report: [docs/evaluation/report/evaluation-report.pdf](./docs/evaluation/report/evaluation-report.pdf) (Thai summary: [evaluation-report-th.pdf](./docs/evaluation/report/evaluation-report-th.pdf)).
 
-| การทดสอบ | คำถาม | ผลลัพธ์ |
+| Study | Question | Result |
 |---|---|---|
-| สถาปัตยกรรม | แบบใดทำงานสำเร็จมากที่สุด | ระบบจริง (Hub-and-Spoke + แยกหลายเรื่อง) สำเร็จ 92.2% เทียบกับ Single Agent 98.9% แต่ใช้ token น้อยกว่า 3.1 เท่า |
-| การแยกหลายเรื่อง | รองรับคำถามที่ต้องใช้หลาย Agent ไหม | Router จำแนกถูก 411/430 ครั้ง (95.6%) คำถามที่ต้องใช้หลาย Agent สำเร็จ 80.6% เทียบกับ 61.1% เมื่อไม่แยก |
-| ระดับการคิดของ Router | ใช้ระดับต่ำสุดยังแม่นไหม | แม่นยำพอกัน (95.9% กับ 96.2%) และเร็วขึ้นเกือบเท่าตัว (1.36 กับ 2.59 วินาที) |
-| การค้นคืนเอกสาร | โมเดลเวกเตอร์ตัวไหนดีที่สุด | Gemini ได้ nDCG@10 สูงสุด 0.805 ส่วนคำตอบสุดท้ายของ 3 อันดับแรกถูกต้องใกล้เคียงกัน (92.5–94.2%) |
-| การคำนวณภาษี | ถูกต้องตามกฎปี 2569 ไหม | ถูก 26/26 กรณี ถ้าไม่ใช้เครื่องมือ โมเดลตอบถูก 7/8 และยังใช้เพดานประกันสังคมแบบเก่า |
+| Architecture | Which design completes the most tasks? | The production system (hub-and-spoke + multi-intent routing) completed 92.2% against 98.9% for a single agent, using 3.1× fewer input tokens |
+| Multi-intent routing | Does it handle questions that need several agents? | Router correct on 411/430 calls (95.6%), split 44/44 multi-topic messages correctly; cross-topic tasks 80.6% vs 61.1% without splitting (p = 0.092, not significant with 12 tasks) |
+| Router thinking level | Is the lowest thinking level still accurate? | Equally accurate (95.9% vs 96.2%) and almost twice as fast (1.36 vs 2.59 s) |
+| Retrieval | Which embedding model is best? | Gemini had the highest nDCG@10 (0.805); final answers of the top 3 models were similarly correct (92.5–94.2%) |
+| Tax calculation | Correct under the 2026 rules? | 26/26 cases; without the tool the model got 7/8 and still used the old social-security cap |
 
-รันการประเมินเอง
+Run the evaluations yourself:
 
 ```bash
-make evaluate           # รันการประเมินทั้งหมด
-make evaluate-routing   # ความแม่นยำของ Router
-make evaluate-rag       # คุณภาพการค้นคืนเอกสาร
-make evaluate-gurus     # ประเมิน Guru Agent
-make evaluate-compare   # เทียบหลายโมเดล
+make evaluate           # all evaluations
+make evaluate-routing   # router accuracy
+make evaluate-rag       # retrieval quality
+make evaluate-gurus     # Guru Agent
+make evaluate-compare   # compare models
 ```
 
-## เริ่มใช้งาน
-
-### สิ่งที่ต้องมี
-
-- Python 3.12 ขึ้นไป
-- [uv](https://docs.astral.sh/uv/) สำหรับจัดการ dependency
-- Google API key สำหรับ Gemini (ใช้ทั้งแชต OCR และ embedding)
-  หรือใช้ Ollama / OpenRouter แทนสำหรับแชต
-
-### ติดตั้ง
+The studies in the evaluation report (every call logged to JSONL, resumable):
 
 ```bash
-# ดาวน์โหลดโค้ด
+uv run python -m finance_ai.evaluation.architectures.study_cli --model ollama:deepseek-v4.1-flash  # architecture
+uv run python -m finance_ai.evaluation.router_thinking.cli --rounds 2           # router thinking level
+uv run python -m finance_ai.evaluation.router_thinking.multi_topic --rounds 2   # multi-topic routing
+uv run python -m finance_ai.evaluation.embedding_study.study                    # retrieval
+uv run python -m finance_ai.evaluation.embedding_study.end_to_end               # end-to-end answers per embedding model
+```
+
+Hand audits and notes for each study are in [`docs/evaluation/`](./docs/evaluation/).
+
+## Getting Started
+
+### Requirements
+
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/) for dependencies
+- A Google API key for Gemini (used for chat, OCR and embeddings),
+  or Ollama / OpenRouter instead for chat
+
+### Install
+
+```bash
+# get the code
 git clone https://github.com/pakkaphon-tangtonglang/agenticaiforpersonalfinance.git
 cd agenticaiforpersonalfinance
 
-# ติดตั้ง dependency
+# install dependencies
 make install
 
-# สร้างไฟล์ตั้งค่าจากตัวอย่าง แล้วใส่ API key
+# create the config from the example, then add your API key
 cp .env.example .env
-#   อย่างน้อยต้องตั้ง LLM_PROVIDER (google | ollama | openrouter) และ key ของ provider นั้น
-#   Ollama ไม่ต้องใช้ key ถ้ารันในเครื่องที่ http://localhost:11434
+#   set at least LLM_PROVIDER (google | ollama | openrouter) and that provider's key
+#   Ollama needs no key when running locally at http://localhost:11434
 
-# สร้างตารางในฐานข้อมูล (รัน Alembic migration)
+# create the database tables (Alembic migrations)
 make init-db
 
-# (ไม่บังคับ) ใส่ข้อมูลตัวอย่าง เพื่อให้หน้าเว็บมีข้อมูลตั้งแต่เปิดครั้งแรก
+# (optional) seed demo data so the web pages have data on first open
 uv run python scripts/seed_demo.py
 
-# รัน test เพื่อตรวจว่าติดตั้งครบ
+# run the tests to check the install
 make test
 ```
 
-### รันแอป
+### Run
 
 ```bash
-make dev    # โหมดพัฒนา รีโหลดอัตโนมัติ
-make run    # โหมด production
+make dev    # development, auto-reload
+make run    # production
 ```
 
-- หน้าเว็บ: `http://localhost:8080/`
-- เอกสาร API: `http://localhost:8080/docs`
+- Web UI: `http://localhost:8080/`
+- API docs: `http://localhost:8080/docs`
 
-## เรียกใช้จากโค้ด
+## Using It From Code
 
 ```python
 from finance_ai.agents.llm_factory import create_chat_model
@@ -253,10 +268,10 @@ result = orchestrate_query(
 )
 
 print(result["intent"])    # "tax"
-print(result["response"])  # คำตอบภาษาไทยพร้อมรายละเอียดภาษี
+print(result["response"])  # Thai answer with the tax breakdown
 ```
 
-แบบ streaming
+Streaming:
 
 ```python
 from finance_ai.agents.stream_utils import orchestrate_query_stream
@@ -270,100 +285,103 @@ for event in orchestrate_query_stream(
         print(event.content, end="", flush=True)
 ```
 
-## โครงสร้างโปรเจกต์
+## Project Structure
 
 ```
 agenticaiforpersonalfinance/
 ├── src/finance_ai/
-│   ├── agents/        # Router, Agent เฉพาะทาง, Guru Agent และเครื่องมือของแต่ละ Agent
-│   ├── tools/         # ชั้นบริการ: ตรรกะทางธุรกิจ ตัวคำนวณ CRUD
-│   ├── rag/           # ChromaDB, embedding, retriever
-│   ├── database/      # โมเดล SQLAlchemy และ CRUD
-│   ├── line/          # LINE chatbot (webhook, การผูกบัญชี, push)
-│   ├── evaluation/    # ชุดประเมินผล
-│   ├── core/          # การตั้งค่า log ความปลอดภัยของ API
-│   ├── static/        # หน้าเว็บ (HTML/JS/CSS ที่ FastAPI ให้บริการ)
-│   └── main.py        # จุดเริ่มต้นของแอป FastAPI
-├── tests/             # test (โครงสร้างเหมือน src/)
-├── alembic/           # migration ของฐานข้อมูล
+│   ├── agents/        # Router, specialist agents, Guru Agent and their tools
+│   ├── tools/         # service layer: business logic, calculators, CRUD
+│   ├── rag/           # ChromaDB, embeddings, retriever
+│   ├── database/      # SQLAlchemy models and CRUD
+│   ├── line/          # LINE chatbot (webhook, account linking, push)
+│   ├── evaluation/    # evaluation suite
+│   ├── core/          # config, logging, API security
+│   ├── static/        # web UI (HTML/JS/CSS served by FastAPI)
+│   └── main.py        # FastAPI entry point
+├── tests/             # tests (mirror src/)
+├── alembic/           # database migrations
 ├── docs/
-│   ├── knowledge_base/  # เอกสารต้นทางของ RAG
-│   ├── gurus/           # โปรไฟล์และแหล่งข้อมูลของกูรู
-│   ├── evaluation/      # บันทึกและรายงานผลการประเมิน
-│   └── diagrams.md      # แผนภาพสถาปัตยกรรม
-├── scripts/           # สคริปต์ช่วยงาน (ประเมินผล ข้อมูลตัวอย่าง)
-├── render.yaml        # การตั้งค่า deploy บน Render
+│   ├── knowledge_base/  # RAG source documents
+│   ├── gurus/           # guru profiles and sources
+│   ├── evaluation/      # evaluation notes and reports
+│   ├── architecture/    # architecture diagrams (chapter 3)
+│   ├── screenshots/     # screenshots
+│   └── deployment.md    # deployment guide
+├── scripts/           # helper scripts (evaluation, demo data)
+├── render.yaml        # Render deployment config
 ├── Makefile
 └── pyproject.toml
 ```
 
-## สำหรับนักพัฒนา
+## For Developers
 
-### คำสั่ง Make
+### Make commands
 
 ```bash
-make install       # ติดตั้ง dependency และ pre-commit hook
-make init-db       # สร้างตารางในฐานข้อมูล
-make migrate       # สร้าง migration ใหม่
-make dev           # รันโหมดพัฒนา (พอร์ต 8080)
-make run           # รันโหมด production
-make test          # รัน test พร้อม coverage
-make coverage      # สร้างรายงาน coverage แบบ HTML
-make format        # จัดรูปแบบโค้ดด้วย black
-make lint          # ตรวจโค้ดด้วย pylint
-make typecheck     # ตรวจ type ด้วย mypy
-make check         # รันทุกการตรวจ
-make guru-index    # สร้างคลังความรู้ของกูรู
-make clean         # ลบไฟล์ที่สร้างขึ้นระหว่างทำงาน
+make install       # install dependencies and the pre-commit hook
+make init-db       # create the database tables
+make migrate       # create a new migration
+make dev           # development server (port 8080)
+make run           # production server
+make test          # tests with coverage
+make coverage      # HTML coverage report
+make format        # format with black
+make lint          # lint with pylint
+make typecheck     # type-check with mypy
+make check         # all checks
+make bootstrap     # run migrations and build the RAG index (used at server start)
+make guru-index    # build the guru knowledge base
+make clean         # remove generated files
 ```
 
-### มาตรฐานโค้ด
+### Code standards
 
-- ทุกฟังก์ชันมี type hint และ docstring
-- ฟังก์ชันยาวไม่เกิน 20 บรรทัด
-- ใช้ `Decimal` กับตัวเงินทุกจุด ไม่ใช้ `float`
-- เขียน test ก่อนโค้ด (TDD) coverage มากกว่า 90%
-- pylint มากกว่า 9.0 และ mypy ไม่มี error
+- Every function has type hints and a docstring
+- Functions are at most 20 lines
+- `Decimal` for all money, never `float`
+- Tests first (TDD), coverage above 90%
+- pylint above 9.0, mypy with no errors
 
-## โมเดลภาษาที่รองรับ
+## Supported Language Models
 
-ตั้งค่าใน `.env`
+Set in `.env`:
 
-| Provider | ค่าที่ตั้ง | โมเดล |
+| Provider | Setting | Model |
 |---|---|---|
-| Google Gemini (ใช้งานจริง ทั้งแชตและ OCR) | `LLM_PROVIDER=google` | `gemini-3.5-flash` |
+| Google Gemini (production, chat and OCR) | `LLM_PROVIDER=google` | `gemini-3.5-flash` |
 | Ollama | `LLM_PROVIDER=ollama` | `minimax-m3` |
-| OpenRouter | `LLM_PROVIDER=openrouter` | ตั้งผ่าน `OPENROUTER_MODEL` |
+| OpenRouter | `LLM_PROVIDER=openrouter` | set with `OPENROUTER_MODEL` |
 
-## การ Deploy
+## Deployment
 
-คู่มือเต็ม (Render + Neon Postgres, ตัวแปรสภาพแวดล้อม, การแก้ปัญหา) อยู่ที่ [docs/deployment.md](./docs/deployment.md)
-การตั้งค่า Render อยู่ใน [`render.yaml`](./render.yaml)
+Full guide (Render + Neon Postgres, environment variables, troubleshooting): [docs/deployment.md](./docs/deployment.md).
+Render config: [`render.yaml`](./render.yaml).
 
-## ร่วมพัฒนา
+## Contributing
 
-1. Fork repository
-2. สร้าง branch ใหม่ (`git checkout -b feature/ชื่อฟีเจอร์`)
-3. Commit การเปลี่ยนแปลง
-4. Push ขึ้น branch ของตัวเอง
-5. เปิด Pull Request
+1. Fork the repository
+2. Create a branch (`git checkout -b feature/your-feature`)
+3. Commit your changes
+4. Push to your branch
+5. Open a pull request
 
-ทุก PR ต้องผ่าน `make check` (test, coverage มากกว่า 90%, lint, type check)
+Every PR must pass `make check` (tests, coverage above 90%, lint, type check).
 
-## สัญญาอนุญาต
+## License
 
-ใช้ได้เพื่อ **ส่วนตัวและการศึกษาเท่านั้น** (รายละเอียดใน [LICENSE](./LICENSE))
-การใช้เชิงพาณิชย์ต้องได้รับอนุญาตเป็นลายลักษณ์อักษรจากเจ้าของสิทธิก่อน
+For **personal and educational use only** (see [LICENSE](./LICENSE)).
+Commercial use requires written permission from the copyright holder.
 
-## แหล่งข้อมูลและเครื่องมือที่ใช้
+## Built With
 
-- จัดการ Agent: [LangGraph](https://github.com/langchain-ai/langgraph)
-- โมเดลภาษา: [Google Gemini](https://ai.google.dev/) (หรือ Ollama / OpenRouter)
-- ฐานข้อมูลเวกเตอร์: [ChromaDB](https://www.trychroma.com/)
-- ข้อมูลตลาด: [yfinance](https://github.com/ranaroussi/yfinance), [SET](https://www.set.or.th/), [AIMC](https://www.aimc.or.th/)
-- กฎภาษี: [กรมสรรพากร](https://www.rd.go.th/)
+- Agent orchestration: [LangGraph](https://github.com/langchain-ai/langgraph)
+- Language models: [Google Gemini](https://ai.google.dev/) (or Ollama / OpenRouter)
+- Vector database: [ChromaDB](https://www.trychroma.com/)
+- Market data: [yfinance](https://github.com/ranaroussi/yfinance), [SET](https://www.set.or.th/), [AIMC](https://www.aimc.or.th/)
+- Tax rules: [Thai Revenue Department](https://www.rd.go.th/)
 
 ---
 
-**ข้อจำกัดความรับผิดชอบ:** ระบบนี้ให้ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำทางการเงิน
-ควรปรึกษาผู้เชี่ยวชาญก่อนตัดสินใจลงทุน การคำนวณภาษีอ้างอิงกฎหมายภาษีไทยปี 2569 และอาจไม่รวมการเปลี่ยนแปลงหลังจากนั้น
+**Disclaimer:** This system provides information for educational purposes only and is not financial advice.
+Consult a professional before investing. Tax calculations follow the 2026 (B.E. 2569) Thai tax rules and may not include later changes.
